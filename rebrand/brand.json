@@ -12,8 +12,8 @@
     },
     {
       "file": "apps/pdfcraft/src/main.rs",
-      "find": "} else { eframe::storage_dir(\"PdfCraft\") };",
-      "replace": "} else { eframe::storage_dir(\"PDFflow\") };"
+      "find": "    } else {\n        eframe::storage_dir(\"PdfCraft\")\n    };",
+      "replace": "    } else {\n        eframe::storage_dir(\"PDFflow\")\n    };"
     },
     {
       "file": "crates/ui-egui/src/app/settings.rs",
@@ -22,23 +22,28 @@
     },
     {
       "file": "apps/pdfcraft/src/main.rs",
-      "find": "\"PdfCraft\",",
-      "replace": "\"PDFflow\","
+      "find": "{ \"PdfCraft Nightly\" } else { \"PdfCraft\" }",
+      "replace": "{ \"PdfCraft Nightly\" } else { \"PDFflow\" }"
     },
     {
       "file": "apps/pdfcraft/src/main.rs",
-      "find": ".with_title(\"PdfCraft\")",
-      "replace": ".with_title(\"PDFflow\")"
+      "find": "assert_eq!(app_title(), \"PdfCraft\");",
+      "replace": "assert_eq!(app_title(), \"PDFflow\");"
+    },
+    {
+      "file": "apps/pdfcraft/src/startup.rs",
+      "find": "AppInfo { id: \"pdfcraft\", name: \"PdfCraft\", version: \"0\" }",
+      "replace": "AppInfo { id: \"pdfcraft\", name: \"PDFflow\", version: \"0\" }"
+    },
+    {
+      "file": "apps/pdfcraft/src/single_instance.rs",
+      "find": ".join(\"PdfCraft\").join(name)",
+      "replace": ".join(\"PDFflow\").join(name)"
     },
     {
       "file": "apps/pdfcraft/src/main.rs",
       "find": "\"pdfcraft {}\"",
       "replace": "\"pdfflow {}\""
-    },
-    {
-      "file": "apps/pdfcraft/src/main.rs",
-      "find": "log::info!(\"PdfCraft {}, log file",
-      "replace": "log::info!(\"PDFflow {}, log file"
     },
     {
       "file": "crates/ui-egui/src/platform/macos_association.rs",

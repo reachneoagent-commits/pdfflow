@@ -1,8 +1,8 @@
 diff --git a/apps/pdfcraft-cli/src/main.rs b/apps/pdfcraft-cli/src/main.rs
-index d45aad8ff..a93cbf27c 100644
+index 7987459eb..dcee6b29f 100644
 --- a/apps/pdfcraft-cli/src/main.rs
 +++ b/apps/pdfcraft-cli/src/main.rs
-@@ -94,7 +94,7 @@ pdfcraft-cli run    --script steps.json [--root DIR] [--report]
+@@ -103,7 +103,7 @@ pdfcraft-cli run    --script steps.json [--root DIR] [--report]
      "\
  pdfcraft-cli ui     --control PORT (--control-token-file FILE | --control-token TOKEN) <method> [key=value …] [--out shot.png]
                                                             drive a running app started with --control PORT
@@ -11,7 +11,7 @@ index d45aad8ff..a93cbf27c 100644
  );
  
  fn main() -> ExitCode {
-@@ -197,8 +197,6 @@ fn stdout_line(line: std::fmt::Arguments<'_>) -> Result<(), CliError> {
+@@ -206,8 +206,6 @@ fn stdout_line(line: std::fmt::Arguments<'_>) -> Result<(), CliError> {
  
  fn version() -> Result<(), CliError> {
      stdout_line(format_args!("pdfcraft-cli {}", pdfcraft_engine::build_info::version()))?;
@@ -21,10 +21,10 @@ index d45aad8ff..a93cbf27c 100644
      Ok(())
  }
 diff --git a/crates/engine/src/commands.rs b/crates/engine/src/commands.rs
-index d6e5e4ca2..9c6eba079 100644
+index e2c90ce10..6a162b413 100644
 --- a/crates/engine/src/commands.rs
 +++ b/crates/engine/src/commands.rs
-@@ -450,12 +450,9 @@ pub const COMMANDS: &[CommandSpec] = &[
+@@ -466,12 +466,9 @@ pub const COMMANDS: &[CommandSpec] = &[
      c("prepress.hairlines", "Fix hairlines…", None, None, Modification, "minus"),
      c("page.properties", "Page properties…", PAGES, None, Modification, "info"),
      c("help.shortcuts", "Keyboard shortcuts", HELP, None, Nothing, "circle-help"),
@@ -99,19 +99,6 @@ index fbd272d03..8e4fc9ade 100644
      for l in super::LINKS {
          assert!(l.url.starts_with("https://"), "{}", l.url);
          assert!(crate::commands::command(l.command).is_some(), "{} is a registered command", l.command);
-diff --git a/crates/ui-egui/src/app/files.rs b/crates/ui-egui/src/app/files.rs
-index e9bc46e95..4b4d8696d 100644
---- a/crates/ui-egui/src/app/files.rs
-+++ b/crates/ui-egui/src/app/files.rs
-@@ -464,7 +464,7 @@ impl PdfCraftApp {
-         }
-         if let Some(p) = path {
-             #[cfg(target_os = "macos")]
--            macos_association::repair(std::path::Path::new(&p));
-+            crate::macos_association::repair(std::path::Path::new(&p));
-             self.recent.retain(|r| r.path != p);
-             self.recent_check.opened(&p);
-             self.recent.insert(0, RecentFile { name: name.to_string(), path: p, pages, size });
 diff --git a/crates/ui-egui/src/brand.rs b/crates/ui-egui/src/brand.rs
 deleted file mode 100644
 index ff05745af..000000000
@@ -132,7 +119,7 @@ index ff05745af..000000000
 -    let _ = Picture::svg("ArtCraft".to_string(), MARK).extent(size).show(ui);
 -}
 diff --git a/crates/ui-egui/src/chrome.rs b/crates/ui-egui/src/chrome.rs
-index babb1ef5d..82aed6140 100644
+index e3a1452f4..53deaba3e 100644
 --- a/crates/ui-egui/src/chrome.rs
 +++ b/crates/ui-egui/src/chrome.rs
 @@ -4,7 +4,7 @@ use craft::behavior::IconId;
@@ -144,7 +131,7 @@ index babb1ef5d..82aed6140 100644
  use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _};
  use craft::ui::menu::{Menu, MenuItem};
  use craft::ui::popover::DropVeil;
-@@ -86,7 +86,7 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+@@ -103,7 +103,7 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
      }
  }
  
@@ -153,19 +140,29 @@ index babb1ef5d..82aed6140 100644
  /// Preferences buttons. The window's caption buttons are the bar's own.
  fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
      let ctx = ui.ctx().clone();
-@@ -99,7 +99,6 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+@@ -114,17 +114,8 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+     };
+     // The button names the choice it shows; a click steps to the next one.
      let theme_label = format!("{}: {theme_label}", tl!("Display theme"));
+-    let embedded = app.embedded;
      let out = TitleBar::new()
          .trailing(|ui, _| {
--            Button::command("help.discord").label("Discord").icon(IconId::new("messages-square")).tooltip(tl!("Join the ArtCraft Discord")).show(ui);
+-            // One click to the community, from anywhere in the app (hidden in embedded mode, #2490).
+-            if !embedded {
+-                Button::command("help.discord")
+-                    .label("Discord")
+-                    .icon(IconId::new("messages-square"))
+-                    .tooltip(tl!("Join the ArtCraft Discord"))
+-                    .show(ui);
+-            }
              IconButton::command(IconId::new("circle-help"), "help.shortcuts").show(ui);
              let theme_button = IconButton::command(IconId::new(theme_icon), ThemeChoice::NextMode.command()).label(theme_label.clone()).show(ui);
              let opener = theme_button.response().clone();
 diff --git a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
-index 5299221a6..68859ed84 100644
+index 1c9860e12..88355ea47 100644
 --- a/crates/ui-egui/src/dialogs/about.rs
 +++ b/crates/ui-egui/src/dialogs/about.rs
-@@ -1,31 +1,19 @@
+@@ -1,42 +1,29 @@
  //! Help ▸ About: the framework's hosted About dialog over the app's info and the baked credits.
  
  use craft::behavior::IconId;
@@ -181,28 +178,39 @@ index 5299221a6..68859ed84 100644
 -/// The ArtCraft wordmark for a dark theme, which the light one would not read on.
 -const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-white.svg");
 -
--/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
-+/// What the About tab shows: PDFflow's name, blurb and version, and the project links.
- fn info() -> AboutInfo {
+ /// The address of the About window's Copy button. The framework's link row reports an activated link's
+ /// address and the app acts on it; this one is no web address, so it is never opened.
+ const COPY_LINK: &str = "pdfcraft:copy-version-info";
+ 
+-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links
++/// What the About tab shows: PDFflow's name, blurb and version, and the project links
+ /// with the Copy version info action after them. `version` is the one the running app gives for itself, so
+ /// the tab shows the version that Copy version info copies.
+ fn info(version: Option<&str>) -> AboutInfo {
      let info = AboutInfo::new(
 -        "PdfCraft",
 +        "PDFflow",
          tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
-         pdfcraft_engine::build_info::version(),
+         pdfcraft_engine::build_info::version_reported(version),
      )
 -    .mark(AboutImage::svg("ArtCraft", MARK))
 -    .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
      .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
--    info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
--        let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
--        AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
--    }))
-+    info.links(pdfcraft_engine::links::LINKS.iter().map(|l| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon))))
+     let copy = AboutLink::new(tl!("Copy version info").to_string(), COPY_LINK).icon(IconId::new("copy"));
+     info.links(
+         pdfcraft_engine::links::LINKS
+             .iter()
+-            .enumerate()
+-            .map(|(i, l)| {
+-                let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
+-                AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
+-            })
++            .map(|l| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon)))
+             .chain(std::iter::once(copy)),
+     )
  }
- 
- impl PdfCraftApp {
 diff --git a/crates/ui-egui/src/home.rs b/crates/ui-egui/src/home.rs
-index 7a97abd0c..de79e335a 100644
+index 66178dd9b..c893ddfd9 100644
 --- a/crates/ui-egui/src/home.rs
 +++ b/crates/ui-egui/src/home.rs
 @@ -8,12 +8,11 @@ use craft::behavior::{DisplayOrder, ItemSource, SizeHint};
@@ -212,7 +220,7 @@ index 7a97abd0c..de79e335a 100644
 -use craft::ui::buttons::{Button, IconButton};
 +use craft::ui::buttons::Button;
  use craft::ui::contract::Gap;
--use craft::ui::contract::{ActivateOn, CollectionEvent, Pad, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+-use craft::ui::contract::{ActivateOn, CollectionEvent, Pad, Props as _, RowAlign, Show as _, ShowCollection as _, ShowContainer as _, clicked};
 -use craft::ui::display::{PictureSize, Text};
 -use craft::ui::layout_components::{Row, Stack};
 -use craft::ui::list::ThumbSize;
@@ -240,15 +248,16 @@ index 7a97abd0c..de79e335a 100644
  }
  
  /// Recommended actions use the compact cards, followed by the file picker.
-@@ -141,7 +138,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+@@ -141,8 +138,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
  
      let pinned_tools: Vec<&'static ToolGroup> = app.pinned_tools.iter().filter_map(|id| catalog::group(id)).collect();
      let recommended: Vec<&'static ToolGroup> = RECOMMENDED.iter().filter(|id| !app.is_tool_pinned(id)).filter_map(|id| catalog::group(id)).collect();
--    let community_card = !app.community_card_closed;
+-    // Embedded mode (#2490) leaves the community card out, as closing it does.
+-    let community_card = !app.community_card_closed && !app.embedded;
      let asked = RefCell::new(Vec::new());
  
      // PLAN: assumed fields `recent_view: RecentView` and `recent_sort: RecentSort` on PdfCraftApp (pdf-hub-w1).
-@@ -160,30 +156,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+@@ -161,32 +156,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
          .section(StartPlace::BeforeRecent, |ui, _| {
              let _ = Text::new(tl!("Welcome to PdfCraft").to_string()).role(TypeRole::Display).show(ui);
              let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
@@ -256,9 +265,11 @@ index 7a97abd0c..de79e335a 100644
 -                Stack::new().label(tl!("Join the ArtCraft community")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(
 -                    ui,
 -                    |ui, _| {
--                        Row::new().show(ui, |ui, _| {
--                            brand::mark(ui, PictureSize::Thumb(ThumbSize::Medium));
--                            let _ = Text::new(tl!("Join the ArtCraft community").to_string()).role(TypeRole::Heading).show(ui);
+-                        Row::new().fill_width().align(RowAlign::SpaceBetween).show(ui, |ui, _| {
+-                            Row::new().show(ui, |ui, _| {
+-                                brand::mark(ui, PictureSize::Thumb(ThumbSize::Medium));
+-                                let _ = Text::new(tl!("Join the ArtCraft community").to_string()).role(TypeRole::Heading).show(ui);
+-                            });
 -                            if clicked(&IconButton::new(IconId::new("close")).id_salt("community-close").label(tl!("Close")).show(ui)) {
 -                                asked.borrow_mut().push(Asked::CloseCommunityCard);
 -                            }
@@ -279,7 +290,7 @@ index 7a97abd0c..de79e335a 100644
              Stack::new().label(tl!("Recommended tools")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(ui, |ui, _| {
                  let _ = Text::new(tl!("Recommended tools").to_string()).role(TypeRole::Heading).show(ui);
                  recommended_grid(ui, &recommended, &asked);
-@@ -254,10 +226,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+@@ -257,10 +226,6 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
              Asked::Unpin(id) => app.unpin_tool(id),
              // PLAN: assumed `PdfCraftApp::open_pin_tools(&mut self)` (pdf-dialogs-w9).
              Asked::PinTools => app.open_pin_tools(),
@@ -291,22 +302,22 @@ index 7a97abd0c..de79e335a 100644
      }
  }
 diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
-index b4683f521..d91b522a6 100644
+index e8e687e2f..27983d8b1 100644
 --- a/crates/ui-egui/src/lib.rs
 +++ b/crates/ui-egui/src/lib.rs
-@@ -86,7 +86,6 @@ pub use workflows::js_dialogs::JsDialog;
- pub use workflows::ocr_verify::{OcrVerify, Phase};
- 
+@@ -94,7 +94,6 @@ mod agent_settings;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub mod agents;
  mod app;
 -pub(crate) mod brand;
  pub(crate) mod colour_picker;
+ pub mod confined_files;
  pub(crate) mod credits_data;
- pub mod fonts;
 diff --git a/crates/ui-egui/src/menus.rs b/crates/ui-egui/src/menus.rs
-index 5eadcde3c..095935e60 100644
+index 45b2f02e2..0465a7608 100644
 --- a/crates/ui-egui/src/menus.rs
 +++ b/crates/ui-egui/src/menus.rs
-@@ -216,8 +216,7 @@ const SIGN: &[&str] = &[
+@@ -218,8 +218,7 @@ const SIGN: &[&str] = &[
      "sign.panel",
  ];
  const WINDOW: &[&str] = &["view.next_tab", "view.previous_tab"];
@@ -317,7 +328,7 @@ index 5eadcde3c..095935e60 100644
  /// Where the menu bar lists command `id`: the English titles of its menu and submenu, top menu first,
  /// as [`MenuBar`] builds them. The shortcuts window groups its rows by them. `None` for a command
 diff --git a/crates/ui-egui/tests/it/links.rs b/crates/ui-egui/tests/it/links.rs
-index 8d821fdb3..92e9b8c03 100644
+index c88a2a744..9e957ed64 100644
 --- a/crates/ui-egui/tests/it/links.rs
 +++ b/crates/ui-egui/tests/it/links.rs
 @@ -1,5 +1,4 @@
@@ -327,15 +338,19 @@ index 8d821fdb3..92e9b8c03 100644
  
  use egui_kittest::Harness;
  use egui_kittest::kittest::Queryable;
-@@ -19,19 +18,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
+@@ -19,23 +18,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
      h
  }
  
 -#[test]
 -fn home_community_card_closes_for_this_run() {
 -    let mut h = harness(|_| {});
--    h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community");
--    h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community").get_by_label("Close").click();
+-    let card = h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community");
+-    let close = card.get_by_label("Close");
+-    let close_rect = close.rect();
+-    let end_gap = card.rect().right() - close_rect.right();
+-    assert!(end_gap >= 0.0 && end_gap < close_rect.width(), "Close sits just inside the card's trailing edge");
+-    close.click();
 -    h.run_steps(2);
 -    assert!(h.state().community_card_closed);
 -    assert!(h.query_by_label("Join the ArtCraft community").is_none());
@@ -348,10 +363,10 @@ index 8d821fdb3..92e9b8c03 100644
  /// its first cell, so a name may be the row's and its cell's: the first (outer) node is the one returned.
  ///
 diff --git a/crates/ui-egui/tests/it/ui.rs b/crates/ui-egui/tests/it/ui.rs
-index c47821729..fe51f4562 100644
+index 4ca73654b..8af2b19b9 100644
 --- a/crates/ui-egui/tests/it/ui.rs
 +++ b/crates/ui-egui/tests/it/ui.rs
-@@ -718,8 +718,8 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
+@@ -1048,8 +1048,8 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
          }
      });
      let open = h.get_by_label("Open…").rect();
@@ -362,7 +377,7 @@ index c47821729..fe51f4562 100644
      let mut previous_right = f32::MIN;
      for i in 0..5 {
          let tab = h.get_by_role_and_label(egui::accesskit::Role::Tab, &name(i)).rect();
-@@ -727,22 +727,22 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
+@@ -1057,22 +1057,22 @@ fn tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight() {
          assert!(tab.right() <= open.left() + 0.5, "every tab fits before Open: {i} at {tab:?}, Open at {open:?}");
          previous_right = tab.right();
      }
