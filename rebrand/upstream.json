@@ -2,8 +2,8 @@
   "repo": "storytold/pdfcraft",
   "follows": "branch",
   "branch": "main",
-  "commit": "47c819e66da39257ea272163fa13cf4dfb7d4358",
-  "date": "2026-12-12",
+  "commit": "a05f4d973c2b9fe5512245e761bfa5940e9a9e70",
+  "date": "2026-12-18",
   "conflicts": "theirs",
   "runner": "macos-latest",
   "verify": "D=\"${RUNNER_TEMP:-/tmp}/craft-fonts\" && rm -rf \"$D\" && git clone -q --depth 1 https://github.com/storytold/craft-fonts \"$D\" && CRAFT_FONTS_DIR=\"$D\" cargo test --workspace --no-fail-fast -- --skip chinese_ui_text_prefers_the_chinese_face $SKIP_ARGS"
