@@ -6,6 +6,11 @@
   "_comment": "Every change to an upstream-owned file. Applied in order by rebrand/apply.py; see docs/UPSTREAM.md.",
   "edits": [
     {
+      "file": "crates/ui-egui/tests/it/min_window.rs",
+      "find": "h.get_by_role_and_label(Role::Group, \"Join the ArtCraft community\").rect();",
+      "replace": "h.get_by_label(\"An open-source PDF workbench — local, private, and scriptable.\").rect();"
+    },
+    {
       "file": "apps/pdfcraft/src/main.rs",
       "find": "\"ai.storyteller.pdfcraft\"",
       "replace": "\"com.pdfflow.app\""
