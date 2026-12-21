@@ -2,7 +2,7 @@
   "repo": "storytold/pdfcraft",
   "follows": "branch",
   "branch": "main",
-  "commit": "040569a38491ff93ff07e872de38c54fc41402b6",
+  "commit": "5bd3534eb6ffa965ac20d667a3eb85fdfd0250ae",
   "date": "2026-12-20",
   "conflicts": "theirs",
   "runner": "macos-latest",
