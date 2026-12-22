@@ -228,6 +228,13 @@
       "file": "xtask/src/gates.rs",
       "find": "const APP_ID: &str = \"ai.storyteller.pdfcraft\"\"#",
       "replace": "const APP_ID: &str = \"com.pdfflow.app\"\"#"
+    },
+    {
+      "file": "apps/pdfcraft/build.rs",
+      "regex": true,
+      "find": "(?<!res\\.set\\(\"ProductVersion\", &version\\);\\n    \\}\\n)^    if let Err\\(e\\) = res\\.compile\\(\\) \\{",
+      "replace": "    // FlowApps releases are numbered apart from upstream; the Launcher checks this number.\n    if let Ok(version) = std::env::var(\"FLOWAPPS_VERSION\") {\n        res.set(\"ProductVersion\", &version);\n    }\n    if let Err(e) = res.compile() {",
+      "done": "FLOWAPPS_VERSION"
     }
   ],
   "prepend": [

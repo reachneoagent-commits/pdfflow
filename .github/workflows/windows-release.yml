@@ -26,7 +26,9 @@ jobs:
           ref: ${{ inputs.tag }}
 
       - name: Build pdfflow (release, Windows x64)
-        run: cargo build --release -p pdfcraft
+        run: |
+          $env:FLOWAPPS_VERSION = $env:TAG.TrimStart('v')
+          cargo build --release -p pdfcraft
 
       - name: Package portable zip
         shell: pwsh

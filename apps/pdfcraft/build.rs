@@ -82,6 +82,10 @@ fn main() {
     } else {
         res.set_icon_with_id("../../assets/app-icon/pdfcraft-document.ico", "2");
     }
+    // FlowApps releases are numbered apart from upstream; the Launcher checks this number.
+    if let Ok(version) = std::env::var("FLOWAPPS_VERSION") {
+        res.set("ProductVersion", &version);
+    }
     if let Err(e) = res.compile() {
         if std::env::var_os("PDFCRAFT_REQUIRE_WINRES").is_some() {
             println!("cargo::error=embedding Windows resources failed: {e}");
