@@ -65,9 +65,13 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
     // The address the app prints once it listens; the rest of standard error is drained so the app
     // never blocks on a full pipe.
     let (addresses, address) = std::sync::mpsc::channel::<SocketAddr>();
+    // Kept so that a failed start says why the app stopped.
+    let said = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let heard = std::sync::Arc::clone(&said);
     let stderr = app.0.stderr.take().unwrap();
-    std::thread::spawn(move || {
+    let drain = std::thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            heard.lock().unwrap().push_str(&format!("{line}\n"));
             if let Some(addr) = line.strip_prefix("pdfcraft: control server listening on ").and_then(|a| a.parse().ok()) {
                 let _ = addresses.send(addr);
             }
@@ -85,7 +89,10 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
         {
             break socket;
         }
-        assert!(app.0.try_wait().unwrap().is_none(), "PdfCraft exited during startup");
+        if let Some(status) = app.0.try_wait().unwrap() {
+            let _ = drain.join();
+            panic!("PdfCraft exited during startup ({status}):\n{}", said.lock().unwrap());
+        }
         assert!(Instant::now() < deadline, "listening on {listening:?}; startup log: {:?}", std::fs::read_to_string(&log));
         std::thread::sleep(Duration::from_millis(100));
     };

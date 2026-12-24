@@ -235,6 +235,27 @@
       "find": "(?<!res\\.set\\(\"ProductVersion\", &version\\);\\n    \\}\\n)^    if let Err\\(e\\) = res\\.compile\\(\\) \\{",
       "replace": "    // FlowApps releases are numbered apart from upstream; the Launcher checks this number.\n    if let Ok(version) = std::env::var(\"FLOWAPPS_VERSION\") {\n        res.set(\"ProductVersion\", &version);\n    }\n    if let Err(e) = res.compile() {",
       "done": "FLOWAPPS_VERSION"
+    },
+    {
+      "file": "apps/pdfcraft/tests/startup_log.rs",
+      "find": "    let (addresses, address) = std::sync::mpsc::channel::<SocketAddr>();\n    let stderr = app.0.stderr.take().unwrap();\n",
+      "replace": "    let (addresses, address) = std::sync::mpsc::channel::<SocketAddr>();\n    // Kept so that a failed start says why the app stopped.\n    let said = std::sync::Arc::new(std::sync::Mutex::new(String::new()));\n    let heard = std::sync::Arc::clone(&said);\n    let stderr = app.0.stderr.take().unwrap();\n",
+      "done": "let heard = std::sync::Arc::clone(&said);",
+      "why": "a failed start reports the app's own error instead of only that it exited"
+    },
+    {
+      "file": "apps/pdfcraft/tests/startup_log.rs",
+      "find": "    std::thread::spawn(move || {\n        for line in BufReader::new(stderr).lines().map_while(Result::ok) {\n",
+      "replace": "    let drain = std::thread::spawn(move || {\n        for line in BufReader::new(stderr).lines().map_while(Result::ok) {\n            heard.lock().unwrap().push_str(&format!(\"{line}\\n\"));\n",
+      "done": "let drain = std::thread::spawn",
+      "why": "a failed start reports the app's own error instead of only that it exited"
+    },
+    {
+      "file": "apps/pdfcraft/tests/startup_log.rs",
+      "find": "        assert!(app.0.try_wait().unwrap().is_none(), \"PdfCraft exited during startup\");\n",
+      "replace": "        if let Some(status) = app.0.try_wait().unwrap() {\n            let _ = drain.join();\n            panic!(\"PdfCraft exited during startup ({status}):\\n{}\", said.lock().unwrap());\n        }\n",
+      "done": "let _ = drain.join();",
+      "why": "a failed start reports the app's own error instead of only that it exited"
     }
   ],
   "prepend": [
